@@ -3,6 +3,7 @@ name: Blue-Green Deploy
 on:
   push:
     branches: ["main"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,6 +15,7 @@ concurrency:
 
 jobs:
   metadata:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       repo_owner: ${{ steps.values.outputs.repo_owner }}
@@ -132,16 +134,25 @@ jobs:
           bash scripts/prune-deployment-images.test.sh
           bash scripts/smoke-deployment.test.sh
 
+      - &connect-tailnet
+        name: Connect the runner to the production tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ vars.TS_DEPLOY_TAGS }}
+          ping: ${{ vars.OCI_TAILSCALE_HOST }}
+
       - name: Prepare deployment attempt before copying deployment files
         uses: appleboy/ssh-action@823bd89e131d8d508129f9443cad5855e9ba96f0 # v1.2.4
         env:
           GIT_SHA: ${{ needs.metadata.outputs.git_sha }}
           DEPLOY_RUN_ID: ${{ github.run_id }}
         with:
-          host: ${{ secrets.ORACLE_HOST }}
+          host: ${{ vars.OCI_TAILSCALE_HOST }}
           username: ${{ secrets.ORACLE_USER }}
           key: ${{ secrets.ORACLE_KEY }}
-          port: ${{ secrets.ORACLE_PORT }}
+          port: ${{ vars.OCI_TAILSCALE_SSH_PORT }}
           envs: GIT_SHA,DEPLOY_RUN_ID
           script: |
             sudo -n /usr/local/sbin/ilchul-vault-preflight
@@ -150,10 +161,10 @@ jobs:
       - name: Copy deployment files
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
-          host: ${{ secrets.ORACLE_HOST }}
+          host: ${{ vars.OCI_TAILSCALE_HOST }}
           username: ${{ secrets.ORACLE_USER }}
           key: ${{ secrets.ORACLE_KEY }}
-          port: ${{ secrets.ORACLE_PORT }}
+          port: ${{ vars.OCI_TAILSCALE_SSH_PORT }}
           source: docker-compose.blue.yml,docker-compose.green.yml,docker-compose.nginx.yml,nginx,rollback.sh,scripts/prune-deployment-images.sh,scripts/smoke-deployment.sh
           target: /home/begae/ilchul
 
@@ -165,10 +176,10 @@ jobs:
           GIT_SHA: ${{ needs.metadata.outputs.git_sha }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          host: ${{ secrets.ORACLE_HOST }}
+          host: ${{ vars.OCI_TAILSCALE_HOST }}
           username: ${{ secrets.ORACLE_USER }}
           key: ${{ secrets.ORACLE_KEY }}
-          port: ${{ secrets.ORACLE_PORT }}
+          port: ${{ vars.OCI_TAILSCALE_SSH_PORT }}
           envs: REPO_OWNER,ACTOR,GIT_SHA,GHCR_TOKEN
           script: |
             set -eu
@@ -279,16 +290,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - *connect-tailnet
       - name: Switch traffic and smoke test
         uses: appleboy/ssh-action@823bd89e131d8d508129f9443cad5855e9ba96f0 # v1.2.4
         env:
           REPO_OWNER: ${{ needs.metadata.outputs.repo_owner }}
           GIT_SHA: ${{ needs.metadata.outputs.git_sha }}
         with:
-          host: ${{ secrets.ORACLE_HOST }}
+          host: ${{ vars.OCI_TAILSCALE_HOST }}
           username: ${{ secrets.ORACLE_USER }}
           key: ${{ secrets.ORACLE_KEY }}
-          port: ${{ secrets.ORACLE_PORT }}
+          port: ${{ vars.OCI_TAILSCALE_SSH_PORT }}
           envs: REPO_OWNER,GIT_SHA
           script: |
             set -eu
@@ -336,3 +348,19 @@ jobs:
             fi
 
             sudo -n /usr/local/sbin/ilchul-vault-deployment accept "$GIT_SHA"
+
+  check-deployment-ssh:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions: {}
+    steps:
+      - *connect-tailnet
+      - name: Verify deployment SSH and host preflight
+        uses: appleboy/ssh-action@823bd89e131d8d508129f9443cad5855e9ba96f0 # v1.2.4
+        with:
+          host: ${{ vars.OCI_TAILSCALE_HOST }}
+          port: ${{ vars.OCI_TAILSCALE_SSH_PORT }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_KEY }}
+          script: sudo -n /usr/local/sbin/ilchul-vault-preflight
