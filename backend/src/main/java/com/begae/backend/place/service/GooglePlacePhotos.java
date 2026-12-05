@@ -70,7 +70,14 @@ public class GooglePlacePhotos {
         if (expected.isEmpty() || distance > 250) return false;
         if (expected.equalsIgnoreCase(actual)) return true;
         // A formal institution name may prefix the full local name, e.g. "총본산 조계사".
-        return distance <= 75 && candidate.displayName().text().endsWith(" " + name);
+        if (distance > 75) return false;
+        String label = candidate.displayName().text();
+        if (label.endsWith(" " + name)) return true;
+
+        // Some Korean listings append an English translation to the complete branch name.
+        if (!name.matches(".*[가-힣].*") || !label.startsWith(name + " ")) return false;
+        String translation = label.substring(name.length()).strip();
+        return translation.matches("[A-Za-z][A-Za-z0-9 ,.'&()/-]*");
     }
 
     public Picture resolve(int placeId) {
