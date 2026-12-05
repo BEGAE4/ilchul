@@ -1,6 +1,6 @@
 'use client';
 
-import { usePlacePhoto } from './usePlacePhoto';
+import { placePhotoPath, usePlacePhoto } from './usePlacePhoto';
 import NextImage from 'next/image';
 import { useEffect, useState } from 'react';
 
@@ -71,7 +71,7 @@ export default function CoverImage({
   imageClassName = '',
 }: CoverImageProps) {
   const candidate = normalize(src);
-  const photoPath = candidate && /^\/api\/place\/\d+\/photo$/.test(candidate) ? candidate : null;
+  const photoPath = placePhotoPath(candidate);
   const { container, picture } = usePlacePhoto(photoPath);
   const resolved = photoPath ? picture?.url ?? null : candidate;
   const [failed, setFailed] = useState(false);

@@ -21,7 +21,7 @@ class GooglePlacePhotosTest {
         ReflectionTestUtils.setField(place, "placeId", 13);
         when(repo.findById(13)).thenReturn(Optional.of(place));
         String photo = """
-                {"name":"places/abc/photos/one","authorAttributions":[{"displayName":"Photographer"}]}
+                {"name":"places/abc/photos/one","googleMapsUri":"https://maps.google.com/example","authorAttributions":[{"displayName":"Photographer"}]}
                 """.trim();
         try (var server = new MockWebServer()) {
             server.start();
@@ -34,6 +34,7 @@ class GooglePlacePhotosTest {
             var picture = service.resolve(13);
             assertThat(place.getPlaceImageUrl()).isEqualTo("/api/place/13/photo");
             assertThat(picture.url().toString()).endsWith("/new");
+            assertThat(picture.googleMapsUri()).isEqualTo("https://maps.google.com/example");
             assertThat(picture.authors()).extracting(GooglePlacePhotos.Author::displayName).containsExactly("Photographer");
             verify(repo).updateGooglePlaceId(13, null, "abc");
             assertThat(server.takeRequest().getPath()).isEqualTo("/v1/places:searchText");
