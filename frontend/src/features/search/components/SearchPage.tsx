@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import CoverImage from '@/shared/ui/CoverImage';
-import { Search, X, MapPin, Heart, Flame, ArrowRight, Clock as ClockIcon, TrendingUp } from 'lucide-react';
+import { TrendingRow } from './TrendingRow';
+import { Search, X, MapPin, Flame, ArrowRight, Clock as ClockIcon, TrendingUp } from 'lucide-react';
 import {
   fetchRecentSearches,
   addRecentSearch,
@@ -128,10 +128,6 @@ export const SearchPage: React.FC = () => {
 
   const handlePlaceClick = (placeId: string | number) => {
     router.push(`/place/${placeId}`);
-  };
-
-  const handleCourseClick = (courseId: string | number) => {
-    router.push(`/course/${courseId}`);
   };
 
   const placeSuggestions = suggestions.filter((s) => s.type === 'place');
@@ -324,26 +320,16 @@ export const SearchPage: React.FC = () => {
         </div>
         <div className="space-y-2.5">
           {trendingPlaces.map((place, idx) => (
-            <button
+            <TrendingRow
               key={place.id}
-              onClick={() => handlePlaceClick(place.id)}
-              className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 transition active:scale-[0.98]"
-            >
-              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                idx < 3 ? 'bg-accent-500 text-white' : 'bg-gray-100 text-gray-500'
-              }`}>
-                {idx + 1}
-              </span>
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">
-                <CoverImage src={place.image} alt={place.name} seed={place.id} size="xs" sizes="40px" />
-              </div>
-              <div className="text-left flex-1">
-                <p className="text-sm font-bold">{place.name}</p>
-                <p className="text-[11px] text-gray-400">{place.category} · {place.location}</p>
-              </div>
-              <Heart size={12} className="text-gray-300 fill-gray-300" />
-              <span className="text-[11px] text-gray-400">{place.likes.toLocaleString()}</span>
-            </button>
+              href={`/place/${place.id}`}
+              rank={idx + 1}
+              title={place.name}
+              image={place.image}
+              description={[place.category, place.location].filter(Boolean).join(' · ')}
+              likes={place.likes}
+              tone="orange"
+            />
           ))}
         </div>
       </div>
@@ -356,28 +342,16 @@ export const SearchPage: React.FC = () => {
         </div>
         <div className="space-y-2.5">
           {trendingCourses.map((course, idx) => (
-            <button
+            <TrendingRow
               key={course.id}
-              onClick={() => handleCourseClick(course.id)}
-              className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 transition active:scale-[0.98]"
-            >
-              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                idx < 3 ? 'bg-primary-500 text-white' : 'bg-gray-100 text-gray-500'
-              }`}>
-                {idx + 1}
-              </span>
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">
-                <CoverImage src={course.thumbnail} alt={course.title} seed={course.id} size="xs" sizes="40px" />
-              </div>
-              <div className="text-left flex-1">
-                <p className="text-sm font-bold line-clamp-1">{course.title}</p>
-                <p className="text-[11px] text-gray-400">
-                  {course.location} · {course.duration}
-                </p>
-              </div>
-              <Heart size={12} className="text-gray-300 fill-gray-300" />
-              <span className="text-[11px] text-gray-400">{course.likes.toLocaleString()}</span>
-            </button>
+              href={`/course/${course.id}`}
+              rank={idx + 1}
+              title={course.title}
+              image={course.thumbnail}
+              description={[course.location, course.duration].filter(Boolean).join(' · ')}
+              likes={course.likes}
+              tone="blue"
+            />
           ))}
         </div>
       </div>

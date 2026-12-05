@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 interface Picture {
   url: string;
+  googleMapsUri?: string | null;
   authors: { displayName: string }[];
 }
 
@@ -25,6 +26,10 @@ function subscribe(path: string, receive: (picture: Picture) => void) {
     active = false;
     if (--entry.users === 0) visible.delete(path);
   };
+}
+
+export function placePhotoPath(src?: string | null) {
+  return src && /^\/api\/place\/\d+\/photo$/.test(src) ? src : null;
 }
 
 export function usePlacePhoto(path: string | null) {

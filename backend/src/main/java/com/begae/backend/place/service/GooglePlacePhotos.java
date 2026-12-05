@@ -18,7 +18,7 @@ import java.util.Map;
 @Service
 public class GooglePlacePhotos {
     private static final Duration TIMEOUT = Duration.ofSeconds(6);
-    private static final String PHOTO_FIELDS = "photos.name,photos.authorAttributions.displayName";
+    private static final String PHOTO_FIELDS = "photos.name,photos.googleMapsUri,photos.authorAttributions.displayName";
     private final WebClient google;
     private final PlaceRepository places;
 
@@ -31,11 +31,11 @@ public class GooglePlacePhotos {
     record Label(String text) {}
     record Location(double latitude, double longitude) {}
     record Candidate(String id, Label displayName, Location location, List<Photo> photos) {}
-    record Photo(String name, List<Author> authorAttributions) {}
+    record Photo(String name, String googleMapsUri, List<Author> authorAttributions) {}
     record Details(List<Photo> photos) {}
     record Media(String photoUri) {}
     public record Author(String displayName) {}
-    public record Picture(URI url, List<Author> authors) {}
+    public record Picture(URI url, String googleMapsUri, List<Author> authors) {}
 
     Mono<Candidate> match(String name, String x, String y) {
         if (name == null || x == null || y == null) return Mono.empty();
@@ -50,7 +50,7 @@ public class GooglePlacePhotos {
         var center = Map.of("latitude", latitude, "longitude", longitude);
         var bias = Map.of("circle", Map.of("center", center, "radius", 500));
         return google.post().uri("/v1/places:searchText")
-                .header("X-Goog-FieldMask", "places.id,places.displayName,places.location,places.photos.name,places.photos.authorAttributions.displayName")
+                .header("X-Goog-FieldMask", "places.id,places.displayName,places.location,places.photos.name,places.photos.googleMapsUri,places.photos.authorAttributions.displayName")
                 .bodyValue(Map.of("textQuery", name, "languageCode", "ko", "locationBias", bias, "pageSize", 3))
                 .retrieve().bodyToMono(SearchResult.class).timeout(TIMEOUT)
                 .flatMapIterable(result -> result.places() == null ? List.of() : result.places())
@@ -96,7 +96,7 @@ public class GooglePlacePhotos {
             if (!"https".equals(url.getScheme()) || url.getHost() == null || !url.getHost().endsWith(".googleusercontent.com")) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
             }
-            return new Picture(url, photo.authorAttributions() == null ? List.of() : photo.authorAttributions());
+            return new Picture(url, photo.googleMapsUri(), photo.authorAttributions() == null ? List.of() : photo.authorAttributions());
         } catch (WebClientResponseException e) {
             if (e.getStatusCode().value() == 404) throw missing();
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Place photo provider unavailable");
