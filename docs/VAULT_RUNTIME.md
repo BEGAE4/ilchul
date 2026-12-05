@@ -213,6 +213,15 @@ main 병합, production 승인, 앱 전환, 실로그인/refresh/업로드 인�
 - 이번 실패의 `vault-acceptance-pending.json`은 수정 코드만으로 해제하지 않는다. 다음 병합 전 운영 상태와
   성공한 migration 이력/backup을 재확인하고, 별도 승인으로 실패 기록을 보관·정리해야 한다.
 
+### 배포본과 자동 복구용 Compose 동기화
+
+GitHub Actions는 blue·green Compose를 `/home/begae/ilchul/`에 설치한다. OCI의
+`ilchul-runtime.service`는 `/etc/ilchul/`의 root 소유 복사본으로 활성 백엔드를 재생성한다.
+Compose 변경을 배포할 때는 해당 릴리스의 검토된 두 파일을 복구 경로에도 root:root, 0644로
+반영한다. 새 구성이 기존 운영 이미지와도 호환되는지 확인한 뒤 파일별로 원자적으로 교체한다.
+배포 중 `ilchul-vault-migrate`가 DB 백업과 마이그레이션 전에 두 경로를 비교하며,
+파일이 다르거나 읽히지 않으면 해당 색상의 경로를 출력하고 배포를 중단한다.
+
 ### 지역 백필 마이그레이션 권한
 
 `V260928120000`과 추가 지역 백필은 임시 테이블을 사용하므로 migration 계정에 `ilchul_db.*` 범위의 `CREATE TEMPORARY TABLES` 권한이 필요하다. runtime CRUD 계정에는 추가하지 않는다. 배포 스모크 검사는 `/intro` 200, `/api/mypage/plans` 비로그인 401, `/api/region` 비로그인 200을 확인한다.
