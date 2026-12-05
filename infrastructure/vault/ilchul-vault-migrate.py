@@ -57,6 +57,19 @@ def command(args, **kwargs):
     return subprocess.run(args, check=True, stderr=subprocess.DEVNULL, timeout=600, **kwargs)
 
 
+def check_recovery_compose():
+    # SCP has installed the release files by this point. Compare as the deployment user.
+    for color in ('blue', 'green'):
+        name = f'docker-compose.{color}.yml'
+        result = subprocess.run(
+            ['/usr/sbin/runuser', '-u', 'begae', '--', '/usr/bin/cmp', '-s',
+             f'/home/begae/ilchul/{name}', f'/etc/ilchul/{name}'],
+            timeout=10,
+        )
+        if result.returncode:
+            raise SystemExit(f'Check recovery Compose before migration: /etc/ilchul/{name}')
+
+
 def remove_container(name, execute=command):
     # A daemon error is not evidence that a container is absent: preserve its mount on uncertainty.
     result = execute(['docker', 'container', 'ls', '-a', '--filter', 'name=^/' + name + '$',
@@ -159,6 +172,7 @@ def main(image):
     if os.geteuid() != 0:
         raise ValueError()
     os.umask(0o077)
+    check_recovery_compose()
     command(['/usr/local/sbin/ilchul-vault-preflight'], stdout=subprocess.DEVNULL)
     lock_fd = os.open('/run/lock/ilchul-vault-migration.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     with os.fdopen(lock_fd, 'w') as lock:

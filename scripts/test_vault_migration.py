@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location('migration', Path(__file__).resolve().parents[1] / 'infrastructure/vault/ilchul-vault-migrate.py')
 migration = importlib.util.module_from_spec(SPEC)
@@ -8,6 +9,18 @@ SPEC.loader.exec_module(migration)
 
 
 class MigrationTest(unittest.TestCase):
+    def test_recovery_compose_must_match_for_both_colors(self):
+        with patch.object(migration.subprocess, 'run') as compare:
+            compare.return_value.returncode = 0
+            migration.check_recovery_compose()
+            for call, color in zip(compare.call_args_list, ('blue', 'green'), strict=True):
+                name = f'docker-compose.{color}.yml'
+                self.assertEqual(call.args[0][-2:], [f'/home/begae/ilchul/{name}', f'/etc/ilchul/{name}'])
+            for code in (1, 2):
+                compare.return_value.returncode = code
+                with self.assertRaisesRegex(SystemExit, 'docker-compose.blue.yml'):
+                    migration.check_recovery_compose()
+
     def test_rejects_mutable_foreign_and_injected_images(self):
         for image in ('ghcr.io/begae4/ilchul-backend:latest', 'other/image:' + 'a' * 40, 'a;id'):
             with self.assertRaises(ValueError):
