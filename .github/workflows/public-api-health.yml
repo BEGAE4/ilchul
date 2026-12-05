@@ -1,0 +1,30 @@
+name: Public API health
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the public region API
+        shell: bash
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            if status=$(curl --silent --show-error --max-time 10 --output "$RUNNER_TEMP/region.json" \
+                 --write-out '%{http_code}' https://il-chul.com/api/region) &&
+               [ "$status" = 200 ] &&
+               jq -e '(.regions | type) == "array" and (.regions | length) > 0' "$RUNNER_TEMP/region.json" >/dev/null; then
+              echo "Region API returned a nonempty region list."
+              exit 0
+            fi
+            echo "Probe $attempt failed (HTTP $status)."
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+          done
+          exit 1
