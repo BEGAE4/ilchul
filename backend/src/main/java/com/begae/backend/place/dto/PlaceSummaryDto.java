@@ -8,6 +8,7 @@ import lombok.Data;
 public class PlaceSummaryDto {
 
     private String placeImageUrl;
+    private String googlePlaceId;
 
     private String categoryName;
 

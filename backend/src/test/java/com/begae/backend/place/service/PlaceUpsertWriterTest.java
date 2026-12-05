@@ -47,7 +47,7 @@ class PlaceUpsertWriterTest {
         PlaceUpsertWriter writer = mock(PlaceUpsertWriter.class);
         PlaceServiceImpl service = new PlaceServiceImpl(
                 mock(WebClient.class),
-                mock(WebClient.class),
+                mock(GooglePlacePhotos.class),
                 mock(PlaceRepository.class),
                 mock(LikeRepository.class),
                 mock(ScrappedPlaceRepository.class),

@@ -26,6 +26,7 @@ public class PlaceUpsertCommand {
     private final String phone;
     private final String placeUrl;
     private final String placeImageUrl;
+    private final String googlePlaceId;
     private final Double x;
     private final Double y;
     /** 웰니스 인증 장소일 때만 채운다. 배지 판정 근거이자 저장하는 유일한 웰니스 데이터다. */
@@ -46,6 +47,7 @@ public class PlaceUpsertCommand {
                         ? summary.getCategoryName() : doc.getCategoryName())
                 .phone(doc.getPhone())
                 .placeUrl(doc.getPlaceUrl())
+                .googlePlaceId(summary != null ? summary.getGooglePlaceId() : null)
                 .placeImageUrl(summary != null ? summary.getPlaceImageUrl() : null)
                 .x(parse(doc.getX()))
                 .y(parse(doc.getY()))

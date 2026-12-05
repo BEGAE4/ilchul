@@ -26,7 +26,7 @@ class PlaceServiceImplPopularRegionTest {
                 .thenReturn(2);
         PlaceServiceImpl service = new PlaceServiceImpl(
                 mock(WebClient.class),
-                mock(WebClient.class),
+                mock(GooglePlacePhotos.class),
                 repository,
                 mock(LikeRepository.class),
                 mock(ScrappedPlaceRepository.class),

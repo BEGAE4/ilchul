@@ -9,12 +9,14 @@ import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@DynamicUpdate
 @Getter
 @NoArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true, callSuper = false)
@@ -53,6 +55,25 @@ public class Place extends BaseEntity {
 
     @Column(name = "place_url", length = 2000)
     private String placeUrl;
+
+    @Column(name = "google_place_id", columnDefinition = "TEXT")
+    private String googlePlaceId;
+
+    public static String photoPath(int placeId) {
+        return "/api/place/" + placeId + "/photo";
+    }
+
+    public String getPlaceImageUrl() {
+        boolean googlePhoto = placeImageUrl != null && placeImageUrl.startsWith("https://lh3.googleusercontent.com/");
+        if (placeId != null && (googlePhoto || (placeImageUrl == null && googlePlaceId != null))) {
+            return photoPath(placeId);
+        }
+        return placeImageUrl;
+    }
+
+    public void linkGooglePlace(String id) {
+        if (hasText(id)) this.googlePlaceId = id;
+    }
 
     @Column(name = "place_image_url", length = 2000)
     @Convert(converter = ImageUrlConverter.class)
