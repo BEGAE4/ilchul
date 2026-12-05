@@ -3,8 +3,8 @@ Description=Check the Ilchul origin API through host Nginx
 
 [Service]
 Type=oneshot
-DynamicUser=yes
-RuntimeDirectory=ilchul-origin-probe
+User=ilchul-probe
+RuntimeDirectory=ilchul-origin-metrics
 RuntimeDirectoryMode=0755
 RuntimeDirectoryPreserve=yes
 NoNewPrivileges=yes
