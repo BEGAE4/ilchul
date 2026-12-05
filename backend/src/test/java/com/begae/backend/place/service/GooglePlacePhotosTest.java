@@ -58,6 +58,15 @@ class GooglePlacePhotosTest {
         assertThat(place.getPlaceImageUrl()).isEqualTo("https://storage.example/ilchul/photo");
     }
 
+    @Test
+    void acceptsAnEnglishAliasOnlyForTheSameNearbyKoreanBranch() {
+        var sameBranch = new GooglePlacePhotos.Candidate("abc", new GooglePlacePhotos.Label("더클라임 문래점 Theclimb Mullae, Seoul"),
+                new GooglePlacePhotos.Location(37.55, 126.98), null);
+        assertThat(GooglePlacePhotos.samePlace(sameBranch, "더클라임 문래점", 126.98, 37.55)).isTrue();
+        assertThat(GooglePlacePhotos.samePlace(sameBranch, "더클라임", 126.98, 37.55)).isFalse();
+        assertThat(GooglePlacePhotos.samePlace(sameBranch, "더클라임 문래점", 126.98, 37.56)).isFalse();
+    }
+
     private MockResponse json(String body) {
         return new MockResponse().setHeader("Content-Type", "application/json").setBody(body);
     }
