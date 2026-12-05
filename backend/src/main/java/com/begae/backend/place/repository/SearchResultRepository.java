@@ -16,7 +16,7 @@ public interface SearchResultRepository extends JpaRepository<Place, Integer> {
                 pl.address_name AS addressName,
                 pl.road_address_name AS roadAddressName,
                 pl.category_name AS categoryName,
-                pl.place_image_url AS placeImageUrl,
+                CASE WHEN pl.place_image_url LIKE 'https://lh3.googleusercontent.com/%' OR (pl.place_image_url IS NULL AND pl.google_place_id IS NOT NULL) THEN CONCAT('/api/place/', pl.place_id, '/photo') ELSE pl.place_image_url END AS placeImageUrl,
                 pl.x AS x,
                 pl.y AS y,
                 COALESCE(pl.like_count, 0) AS likeCount,
@@ -50,6 +50,7 @@ public interface SearchResultRepository extends JpaRepository<Place, Integer> {
                 pl.road_address_name,
                 pl.category_name,
                 pl.place_image_url,
+                pl.google_place_id,
                 pl.x,
                 pl.y,
                 pl.like_count,
@@ -99,12 +100,11 @@ public interface SearchResultRepository extends JpaRepository<Place, Integer> {
                 COALESCE(p.scrap_count, 0) AS scrapCount,
                 p.create_at AS createAt,
                 (
-                    SELECT pl2.place_image_url
+                    SELECT CASE WHEN pl2.place_image_url LIKE 'https://lh3.googleusercontent.com/%' OR (pl2.place_image_url IS NULL AND pl2.google_place_id IS NOT NULL) THEN CONCAT('/api/place/', pl2.place_id, '/photo') ELSE pl2.place_image_url END
                     FROM plan_place pp2
                     JOIN place pl2 ON pl2.place_id = pp2.place_id
                     WHERE pp2.plan_id = p.plan_id
-                      AND pl2.place_image_url IS NOT NULL
-                      AND TRIM(pl2.place_image_url) <> ''
+                      AND (TRIM(pl2.place_image_url) <> '' OR pl2.google_place_id IS NOT NULL)
                     ORDER BY pp2.order_index ASC
                     LIMIT 1
                 ) AS thumbnailUrl,
@@ -210,7 +210,7 @@ public interface SearchResultRepository extends JpaRepository<Place, Integer> {
                 COALESCE(pp.snapshot_category_name, pl.category_name) AS categoryName,
                 COALESCE(pp.snapshot_address_name, pl.address_name) AS addressName,
                 COALESCE(pp.snapshot_road_address_name, pl.road_address_name) AS roadAddressName,
-                pl.place_image_url AS placeImageUrl,
+                CASE WHEN pl.place_image_url LIKE 'https://lh3.googleusercontent.com/%' OR (pl.place_image_url IS NULL AND pl.google_place_id IS NOT NULL) THEN CONCAT('/api/place/', pl.place_id, '/photo') ELSE pl.place_image_url END AS placeImageUrl,
                 pp.order_index AS orderIndex,
                 CASE
                     WHEN COALESCE(pp.snapshot_place_name, pl.place_name) LIKE CONCAT('%', :keyword, '%')

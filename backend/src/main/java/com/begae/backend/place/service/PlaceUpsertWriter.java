@@ -59,6 +59,7 @@ public class PlaceUpsertWriter {
                 .lastFetchedAt(now)
                 .lastSeenAt(now)
                 .build();
+        newPlace.linkGooglePlace(command.getGooglePlaceId());
         placeRepository.saveAndFlush(newPlace);
         return newPlace.getPlaceId();
     }
@@ -68,6 +69,7 @@ public class PlaceUpsertWriter {
             place.markSeen();
         }
 
+        place.linkGooglePlace(command.getGooglePlaceId());
         boolean stale = place.getLastFetchedAt() == null
                 || place.getLastFetchedAt().isBefore(now.minusDays(7));
         boolean needsWellnessLink = command.getWellnessContentId() != null

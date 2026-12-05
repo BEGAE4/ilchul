@@ -1,5 +1,6 @@
 'use client';
 
+import { usePlacePhoto } from './usePlacePhoto';
 import NextImage from 'next/image';
 import { useEffect, useState } from 'react';
 
@@ -69,7 +70,10 @@ export default function CoverImage({
   priority,
   imageClassName = '',
 }: CoverImageProps) {
-  const resolved = normalize(src);
+  const candidate = normalize(src);
+  const photoPath = candidate && /^\/api\/place\/\d+\/photo$/.test(candidate) ? candidate : null;
+  const { container, picture } = usePlacePhoto(photoPath);
+  const resolved = photoPath ? picture?.url ?? null : candidate;
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     setFailed(false);
@@ -77,7 +81,7 @@ export default function CoverImage({
 
   if (resolved !== null && !failed) {
     return (
-      <div className="absolute inset-0 overflow-hidden">
+      <div ref={container} className="absolute inset-0 overflow-hidden">
         <NextImage
           src={resolved}
           alt={alt}
@@ -88,6 +92,11 @@ export default function CoverImage({
           className={`object-cover ${imageClassName}`}
           onError={() => setFailed(true)}
         />
+        {picture && (
+          <span className="pointer-events-none absolute right-1 top-1 z-10 max-w-[85%] rounded bg-black/70 px-1 text-[10px] leading-tight text-white">
+            {['Google Maps', ...picture.authors.map(author => author.displayName)].join(' · ')}
+          </span>
+        )}
       </div>
     );
   }
@@ -99,6 +108,7 @@ export default function CoverImage({
 
   return (
     <div
+      ref={container}
       role="img"
       aria-label={`${alt} — 이미지 없음`}
       className="absolute inset-0 overflow-hidden flex items-center justify-center"

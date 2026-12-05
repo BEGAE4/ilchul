@@ -2,6 +2,8 @@ package com.begae.backend.place.repository;
 
 import com.begae.backend.place.domain.Place;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +16,11 @@ import java.util.Optional;
 @Repository
 public interface PlaceRepository extends JpaRepository<Place, Integer> {
     Optional<Place> findPlaceBySourceAndSourceId(String source, String sourceId);
+
+    @Transactional
+    @Modifying
+    @Query("update Place p set p.googlePlaceId = :googleId where p.placeId = :id and (p.googlePlaceId = :previous or (p.googlePlaceId is null and :previous is null))")
+    int updateGooglePlaceId(@Param("id") int id, @Param("previous") String previous, @Param("googleId") String googleId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Place p WHERE p.placeId = :placeId")

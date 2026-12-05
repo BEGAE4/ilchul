@@ -37,10 +37,8 @@ import java.util.stream.IntStream;
 @Transactional
 public class PlaceServiceImpl implements PlaceService {
 
-    private final String GOOGLE_FIELDMASK = "places.displayName,places.formattedAddress,places.photos.name";
-
     private final WebClient kakaoWebClient;
-    private final WebClient googleWebClient;
+    private final GooglePlacePhotos googlePhotos;
     private final PlaceRepository placeRepository;
     private final LikeRepository likeRepository;
     private final ScrappedPlaceRepository scrappedPlaceRepository;
@@ -79,44 +77,12 @@ public class PlaceServiceImpl implements PlaceService {
     @Override
     public Mono<SearchPlaceResponseDto> toPlaceSummary(
             KakaoPlaceResponseDto.Document document, String wellnessContentId) {
-        String textQuery = document.getRoadAddressName() + ", " + document.getPlaceName();
-
-        Mono<GooglePlaceResponseDto> googleResponse = googleWebClient.post()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/v1/places:searchText")
-                        .build())
-                .header("X-Goog-FieldMask", GOOGLE_FIELDMASK)
-                .bodyValue(Map.of("textQuery", textQuery, "languageCode", "ko"))
-                .retrieve()
-                .bodyToMono(GooglePlaceResponseDto.class)
-                .timeout(Duration.ofSeconds(10));
-
-        Mono<PlaceSummaryDto> placeSummary = googleResponse.flatMap(response -> {
-            String photoName;
-            if(response != null && response.getPlaces() != null && !response.getPlaces().isEmpty()) {
-                List<GooglePlaceResponseDto.Photo> photos = response.getPlaces().getFirst().getPhotos();
-                if(photos != null && !photos.isEmpty()) photoName = photos.getFirst().getName();
-                else photoName = null;
-            } else photoName = null;
-
-            if(photoName == null) {
-                return Mono.just(buildDto(document, null));
-            }
-
-           return googleWebClient.get()
-                  .uri(uriBuilder -> uriBuilder
-                          .path("v1/" + photoName + "/media")
-                          .queryParam("maxHeightPx", 300)
-                          .queryParam("maxWidthPx", 300)
-                          .queryParam("skipHttpRedirect", true)
-                          .build())
-                  .retrieve()
-                  .bodyToMono(GooglePlaceImageResponseDto.class)
-
-                  .timeout(Duration.ofSeconds(10))
-                  .map(image -> buildDto(document, image.getPhotoUri()));
-
-        }).onErrorResume(exception -> Mono.just(buildDto(document, null)));
+        Mono<PlaceSummaryDto> placeSummary = googlePhotos.match(document.getPlaceName(),
+                        document.getX(), document.getY())
+                .filter(match -> match.photos() != null && !match.photos().isEmpty())
+                .map(match -> buildDto(document, match.id()))
+                .switchIfEmpty(Mono.fromSupplier(() -> buildDto(document, null)))
+                .onErrorResume(exception -> Mono.just(buildDto(document, null)));
 
         return placeSummary.flatMap(placeSummaryDto ->
                 Mono.fromCallable(() -> upsertPlace(
@@ -126,13 +92,13 @@ public class PlaceServiceImpl implements PlaceService {
                                 .placeId(placeId)
                                 .placeName(placeSummaryDto.getPlaceName())
                                 .categoryName(placeSummaryDto.getCategoryName())
-                                .placeImageUrl(placeSummaryDto.getPlaceImageUrl())
+                                .placeImageUrl(placeSummaryDto.getGooglePlaceId() != null ? Place.photoPath(placeId) : null)
                                 .x(Double.parseDouble(placeSummaryDto.getX()))
                                 .y(Double.parseDouble(placeSummaryDto.getY()))
                                 .build()));
     }
 
-    private PlaceSummaryDto buildDto(KakaoPlaceResponseDto.Document document, String photoUri) {
+    private PlaceSummaryDto buildDto(KakaoPlaceResponseDto.Document document, String googlePlaceId) {
         String raw = document.getCategoryName() == null ? "" : document.getCategoryName();
         String[] split = raw.split(">");
         String categoryName = split.length >= 2
@@ -141,7 +107,7 @@ public class PlaceServiceImpl implements PlaceService {
         return PlaceSummaryDto.builder()
                 .categoryName(categoryName)
                 .placeName(document.getPlaceName())
-                .placeImageUrl(photoUri)
+                .googlePlaceId(googlePlaceId)
                 .x(document.getX())
                 .y(document.getY())
                 .build();

@@ -66,7 +66,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/place/popular/**", "/api/plan/popular/**",
                                 "/api/search", "/api/search/popular", "/api/search/autocomplete",
-                                "/api/place/search", "/api/place/{placeId:[0-9]+}",
+                                "/api/place/{placeId:[0-9]+}/photo", "/api/place/search", "/api/place/{placeId:[0-9]+}",
                                 "/api/place/{placeId:[0-9]+}/review", "/api/place/{placeId:[0-9]+}/plan",
                                 "/api/plan/{planId:[0-9]+}",
                                 "/api/reply/{planId:[0-9]+}", "/api/reply/{replyId:[0-9]+}/children",
