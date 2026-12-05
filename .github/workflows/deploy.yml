@@ -261,7 +261,9 @@ jobs:
               FRONTEND_HEALTH=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$FRONTEND_CONTAINER")
               if [ "$BACKEND_HEALTH" = "healthy" ] && [ "$FRONTEND_HEALTH" = "healthy" ] \
                 && docker exec "$BACKEND_CONTAINER" sh -lc 'wget --quiet --spider "http://127.0.0.1:${SERVER_PORT}/actuator/health"' \
-                && docker exec "$FRONTEND_CONTAINER" sh -lc 'wget --quiet --spider "http://127.0.0.1:${PORT}/intro"'; then
+                && docker exec "$FRONTEND_CONTAINER" sh -lc 'wget --quiet --spider "http://127.0.0.1:${PORT}/intro"' \
+                && docker exec "$BACKEND_CONTAINER" sh -ec 'wget -qO- "http://127.0.0.1:${SERVER_PORT}/api/region"' \
+                   | jq -e '(.regions | type) == "array" and (.regions | length) > 0' >/dev/null; then
                 exit 0
               fi
               echo "Waiting for ${TARGET_ENV}: backend=${BACKEND_HEALTH}, frontend=${FRONTEND_HEALTH} (${attempt}/30)"

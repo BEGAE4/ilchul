@@ -1,6 +1,8 @@
 services:
   ilchul-backend-green:
     image: ${BACKEND_IMAGE}
+    # Recovery can reuse an older image whose default entrypoint starts a profiler.
+    entrypoint: ["java", "-jar", "/app/app.jar"]
     container_name: ilchul-backend-green
     environment:
       ILCHUL_RUNTIME_MODE: vault
@@ -36,8 +38,6 @@ services:
     pids_limit: 512
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
-      # Pyroscope 0.12 extracts its native library here; keep the rest of /tmp noexec.
-      - /tmp/spring-pyroscope:rw,exec,nosuid,nodev,size=16m,uid=1001,gid=1001,mode=0700
     logging:
       driver: json-file
       options:
@@ -48,7 +48,6 @@ services:
     networks:
       - ilchul-network
       - shared-infra
-      - monitoring_net
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:${BACKEND_SERVER_PORT}/actuator/health || exit 1"]
       interval: 20s
@@ -95,6 +94,3 @@ networks:
   shared-infra:
     external: true
     name: shared-infra
-  monitoring_net:
-    external: true
-    name: monitoring_net

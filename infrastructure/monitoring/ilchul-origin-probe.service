@@ -1,0 +1,12 @@
+[Unit]
+Description=Check the Ilchul origin API through host Nginx
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+RuntimeDirectory=ilchul-origin-probe
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=yes
+TimeoutStartSec=15
+ExecStart=/bin/sh /usr/local/libexec/ilchul-origin-probe.sh

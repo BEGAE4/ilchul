@@ -1,7 +1,7 @@
 """Run the real image entrypoint with Compose security settings, no network or secrets.
 
-Usage: python3 scripts/test_profiler_image.py IMAGE
-The absent Vault mount must be the only expected startup failure, after javaagent initialization.
+Usage: python3 scripts/test_backend_image.py IMAGE
+The absent Vault mount must be the only expected startup failure.
 """
 import json
 import os
@@ -14,7 +14,7 @@ from test_vault_preflight import public_config
 
 
 def isolated_run(image, service, entrypoint=None, command=()):
-    name = 'ilchul-profiler-test-' + uuid.uuid4().hex[:12]
+    name = 'ilchul-backend-test-' + uuid.uuid4().hex[:12]
     args = ['docker', 'run', '--rm', '--platform=linux/arm64', '--name', name, '--network=none', '--log-driver=none',
             '--memory=768m', '--cpus=1', '--ulimit=core=0', '--env=ILCHUL_RUNTIME_MODE=vault']
     assert service['read_only'] is True
@@ -41,6 +41,9 @@ def isolated_run(image, service, entrypoint=None, command=()):
 
 def verify(image):
     repository = Path(__file__).resolve().parents[1]
+    entrypoint = json.loads(subprocess.check_output(
+        ['docker', 'image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image], text=True))
+    assert entrypoint == ['java', '-jar', '/app/app.jar']
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory) / 'public.env'
         config.write_text(public_config())
@@ -50,31 +53,30 @@ def verify(image):
                 str(repository / ('docker-compose.' + color + '.yml')), 'config', '--format', 'json'],
                 capture_output=True, text=True, check=True, env=environment)
             service = json.loads(rendered.stdout)['services']['ilchul-backend-' + color]
+            assert service['entrypoint'] == entrypoint
+            assert set(service['networks']) == {'shared-infra', 'ilchul-network'}
             result = isolated_run(image, service)
             output = result.stdout + result.stderr
             assert result.returncode == 1 and 'RUNTIME_SECRET_UNAVAILABLE' in output, (
                 color + ': real entrypoint did not reach the fail-closed Vault loader; exit=' + str(result.returncode)
                 + '\n' + output[-12000:])
             assert all(text not in output for text in ('UnsatisfiedLinkError', 'FATAL ERROR', 'agent load/premain call failed'))
-            # Actual execution checks catch missing noexec, broad exec, wrong ownership and native-loader path drift.
             permissions = isolated_run(image, service, 'sh', ('-ec', '''
                 test "$(id -u)" = 1001
-                test "$(stat -c '%u:%g:%a' /tmp/spring-pyroscope)" = '1001:1001:700'
+                test ! -e /app/pyroscope.jar
+                test ! -e /tmp/spring-pyroscope
                 mkdir /tmp/noexec-probe
                 cp /bin/busybox /tmp/noexec-probe/busybox
                 chmod 700 /tmp/noexec-probe/busybox
                 if /tmp/noexec-probe/busybox true 2>/dev/null; then exit 1; fi
-                cp /bin/busybox /tmp/spring-pyroscope/busybox
-                chmod 700 /tmp/spring-pyroscope/busybox
-                /tmp/spring-pyroscope/busybox true
                 test ! -w /app
                 test ! -e /run/oci-service-secrets/ilchul-backend
             '''))
             assert permissions.returncode == 0, color + ': filesystem execution boundary failed\n' + permissions.stderr
-            print(color + ': PROFILER_INITIALIZED_VAULT_FAIL_CLOSED_AND_TMP_NOEXEC_OK', flush=True)
+            print(color + ': AGENTLESS_VAULT_FAIL_CLOSED_AND_TMP_NOEXEC_OK', flush=True)
 
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1].startswith('-'):
-        raise SystemExit('Usage: test_profiler_image.py IMAGE')
+        raise SystemExit('Usage: test_backend_image.py IMAGE')
     verify(sys.argv[1])

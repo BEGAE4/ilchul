@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the Ilchul origin API every minute
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=1min
+AccuracySec=3s
+
+[Install]
+WantedBy=timers.target

@@ -28,10 +28,10 @@ jobs:
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
         with:
           platforms: arm64
-      - name: Build ARM64 image and verify profiler and migration entrypoints
+      - name: Build ARM64 image and verify application and migration entrypoints
         run: |
           docker build --platform linux/arm64 --tag ilchul-vault-pr-validation backend
-          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_profiler_image.py ilchul-vault-pr-validation
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_backend_image.py ilchul-vault-pr-validation
           status=0
           output=$(docker run --rm --platform linux/arm64 --network none --read-only --cap-drop=ALL \
             --security-opt=no-new-privileges --user=0:0 --entrypoint java \

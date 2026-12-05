@@ -215,6 +215,11 @@ main 병합, production 승인, 앱 전환, 실로그인/refresh/업로드 인�
 
 ### 배포본과 자동 복구용 Compose 동기화
 
+현재 백엔드는 `java -jar /app/app.jar`로 실행한다. 프로파일러, 모니터링 네트워크,
+실행 가능한 임시 디렉터리는 기동에 필요하지 않다. 컨테이너 CPU는 호스트에서 수집한다.
+Compose에는 이전 이미지를 복구할 때도 같은 명령으로 실행하도록 entrypoint를 명시한다.
+위 2026-09-21의 Pyroscope 예외는 당시 이미지에 적용한 조치다.
+
 GitHub Actions는 blue·green Compose를 `/home/begae/ilchul/`에 설치한다. OCI의
 `ilchul-runtime.service`는 `/etc/ilchul/`의 root 소유 복사본으로 활성 백엔드를 재생성한다.
 Compose 변경을 배포할 때는 해당 릴리스의 검토된 두 파일을 복구 경로에도 root:root, 0644로

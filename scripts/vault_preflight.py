@@ -108,7 +108,7 @@ def check_host(new_deployment=False):
     if not link.is_symlink() or link.lstat().st_uid != 0 or not re.fullmatch(r'g-[A-Za-z0-9]{6}', os.readlink(link)):
         raise ValueError()
     # The Java loader validates the entire generation before the target can become healthy.
-    for network in ('shared-infra', 'ilchul-network', 'monitoring_net'):
+    for network in ('shared-infra', 'ilchul-network'):
         subprocess.run(['docker', 'network', 'inspect', network], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
