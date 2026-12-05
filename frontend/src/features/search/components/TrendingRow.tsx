@@ -30,7 +30,7 @@ export function TrendingRow({ href, rank, title, image, description, likes, tone
       <span className={'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold ' + rankColor}>
         {rank}
       </span>
-      <div ref={container} className="relative h-10 w-10 overflow-hidden rounded-lg">
+      <div ref={container} className="relative h-10 w-10 self-start overflow-hidden rounded-lg">
         {photo ? (
           // Google supplies this image directly; the badge links to the individual source photo.
           // eslint-disable-next-line @next/next/no-img-element
